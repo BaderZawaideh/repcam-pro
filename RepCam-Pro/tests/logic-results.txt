@@ -1,0 +1,39 @@
+✔ default routine starts with push-ups, is one pass and has timed plank (3.802932ms)
+✔ push-up baseline follows corrected reps, timed target independent, explicit override wins (1.291947ms)
+✔ zero pushups or skipped baseline retains fallback (0.591962ms)
+✔ timers separate active, rest, pause and setup with actual milliseconds (0.49772ms)
+✔ rest pause, add, restart and skip preserve actual duration (0.570841ms)
+✔ interrupted active session recovers paused, downtime excluded from active (0.62998ms)
+✔ full routine ends without final rest; skip rest then advance once (0.487835ms)
+✔ end early records partial exercise and does not mark routine complete (0.301665ms)
+✔ statistics avoid timed seconds as reps, use actual interval and completed fastest (0.978315ms)
+✔ rest bounded and history adapts gradually (2.475972ms)
+✔ legacy JSON and CSV kept separate and repeated import is idempotent (1.453972ms)
+✔ backup round trips, malformed backup rejected (1.164625ms)
+✔ calendar period filtering uses local date boundaries (0.438882ms)
+✔ pushup full cycles count once; held endpoint does not double count (1.303274ms)
+✔ kneePushup full cycles count once; held endpoint does not double count (0.316498ms)
+✔ squat full cycles count once; held endpoint does not double count (0.237538ms)
+✔ curl full cycles count once; held endpoint does not double count (0.266973ms)
+✔ press full cycles count once; held endpoint does not double count (0.202926ms)
+✔ row full cycles count once; held endpoint does not double count (0.352932ms)
+✔ legraise full cycles count once; held endpoint does not double count (0.745443ms)
+✔ situp full cycles count once; held endpoint does not double count (0.259832ms)
+✔ calf full cycles count once; held endpoint does not double count (0.329376ms)
+✔ hinge full cycles count once; held endpoint does not double count (0.212871ms)
+✔ bridge full cycles count once; held endpoint does not double count (0.178279ms)
+✔ partial motion, no starting position, and missing return never count (0.33213ms)
+✔ tracking loss, side switch and long frame gap invalidate half reps (0.616039ms)
+✔ bilateral curl requires both arms at each endpoint (0.33154ms)
+✔ landmark geometry measures side-on pushup and rejects occluded joints (1.740795ms)
+✔ 2D angles correct for perpendicular and straight lines (0.134653ms)
+✔ representative pushup landmark sequence completes exactly one rep (7.296599ms)
+✔ rapid threshold flicker after a long starting hold is not a valid cycle (0.304469ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 334.368542
