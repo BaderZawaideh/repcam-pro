@@ -1,0 +1,47 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const os=require('node:os'),path=require('node:path'),fs=require('node:fs');const output=fs.mkdtempSync(path.join(os.tmpdir(),'repcam-browser-'));
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const ctx=await browser.newContext({viewport:{width:1440,height:960},permissions:['camera'],acceptDownloads:true});
+ const page=await ctx.newPage();const errors=[],blocked=[],requests=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+ await page.route('**/*',route=>{if(!route.request().url().startsWith('http://127.0.0.1:8765/')){blocked.push(route.request().url());return route.abort();}return route.continue();});
+ page.on('dialog',d=>d.accept());
+ await page.goto('http://127.0.0.1:8765/');
+ await page.getByRole('button',{name:'Start workout'}).waitFor();assert.ok(await page.evaluate(()=>isSecureContext));
+ await page.screenshot({path:path.join(output,'home.png'),fullPage:true});
+ await page.click('#start-workout');await page.click('#camera-toggle');
+ await page.waitForFunction(()=>document.querySelector('#camera-toggle').textContent==='Disable camera'||document.querySelector('#global-message').classList.contains('err'),{},{timeout:60000});
+ const cameraState=await page.locator('#camera-status').textContent();
+ console.log('Camera status:',cameraState);
+ assert.equal(await page.locator('#camera-toggle').textContent(),'Disable camera');
+ await page.waitForTimeout(1800);
+ assert.ok(requests.some(u=>u.endsWith('.task')));assert.ok(requests.some(u=>u.endsWith('.wasm')));assert.equal(blocked.length,0);
+ await page.click('#camera-toggle');await page.click('#begin-exercise');for(let i=0;i<8;i++)await page.click('#plus');await page.click('#minus');
+ await page.screenshot({path:path.join(output,'live.png'),fullPage:true});
+ await page.click('#finish-exercise');await page.locator('#rest-controls').waitFor();await page.click('#rest-pause');await page.click('#rest-add');await page.click('#rest-restart');await page.click('#rest-pause');await page.click('#rest-skip');
+ assert.equal(await page.locator('#current-name').textContent(),'Bodyweight squats');assert.ok((await page.locator('#target-message').textContent()).includes('7 reps'));
+ await page.fill('#active-target','5');await page.locator('#active-target').press('Tab');assert.ok((await page.locator('#target-message').textContent()).includes('5 reps'));
+ await page.click('#begin-exercise');for(let i=0;i<5;i++)await page.click('#plus');
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#begin-exercise').textContent==='Resume workout');assert.equal(await page.locator('#count-value').textContent(),'5');
+ await page.click('#begin-exercise');await page.click('#finish-exercise');await page.click('#rest-skip');
+ for(let k=0;k<4;k++){await page.click('#begin-exercise');await page.click('#plus');await page.click('#finish-exercise');await page.click('#rest-skip');}
+ assert.equal(await page.locator('#current-name').textContent(),'Forearm plank');assert.ok((await page.locator('#target-message').textContent()).includes('00:30'));
+ await page.click('#begin-exercise');await page.waitForTimeout(1100);await page.click('#finish-exercise');
+ await page.getByText('Workout complete!').waitFor();await page.screenshot({path:path.join(output,'summary.png'),fullPage:true});
+ let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('repcam.pro.v3')));assert.equal(saved.sessions.length,1);assert.equal(saved.sessions[0].completed,true);assert.equal(saved.sessions[0].pushTarget,7);assert.equal(saved.sessions[0].items[1].targetUsed,5);assert.equal(saved.sessions[0].rests.length,6);assert.equal(saved.sessions[0].items.at(-1).kind,'time');assert.ok(saved.sessions[0].items.at(-1).activeMs>1000);
+ await page.reload();await page.click('[data-page="progress"]');assert.ok((await page.locator('#history').textContent()).includes('Complete'));await page.screenshot({path:path.join(output,'progress.png'),fullPage:true});
+ await page.click('[data-page="library"]');await page.fill('#search','push-up');assert.ok(await page.locator('.exercise-card').count()>0);await page.click('#custom-toggle');await page.fill('#custom-name','Test movement');await page.locator('#custom-form button[type="submit"],#custom-form button.primary').click();await page.fill('#search','Test movement');await page.getByRole('button',{name:'+ Add to routine'}).click();
+ await page.click('[data-page="routine"]');assert.ok((await page.locator('#routine-list').textContent()).includes('Test movement'));
+ await page.click('[data-page="settings"]');const downloadPromise=page.waitForEvent('download');await page.click('#export-json');const dl=await downloadPromise;await dl.saveAs(path.join(output,'test-backup.json'));
+ await page.locator('#import-file').setInputFiles(path.join(output,'test-backup.json'));await page.getByText('Data imported. Original totals are kept separate').waitFor();saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('repcam.pro.v3')));assert.equal(saved.sessions.length,1);
+ await page.setViewportSize({width:390,height:844});await page.click('[data-page="workout"]');await page.screenshot({path:path.join(output,'mobile.png'),fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // Permission denial should leave manual workflow.
+ await page.evaluate(()=>{Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>Promise.reject(new DOMException('denied','NotAllowedError'))});});await page.click('#start-workout');await page.click('#camera-toggle');await page.getByText('Camera permission denied.',{exact:false}).first().waitFor();await page.click('#begin-exercise');await page.click('#plus');assert.equal(await page.locator('#count-value').textContent(),'1');
+ await page.click('#finish-early');await page.getByText('Session saved',{exact:true}).first().waitFor();
+ await page.click('[data-page="library"]');await page.fill('#search','push-ups');await page.getByRole('button',{name:'Quick set'}).first().click();assert.equal(await page.locator('#current-name').textContent(),'Push-ups');await page.click('#begin-exercise');await page.click('#plus');await page.click('#finish-exercise');await page.getByText('Workout complete!').waitFor();
+ await page.click('#theme');assert.ok(await page.evaluate(()=>document.documentElement.dataset.theme==='dark'));
+ assert.deepEqual(errors,[]);console.log('Browser integration passed; '+requests.length+' local requests, '+blocked.length+' external requests, '+errors.length+' page errors.');
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

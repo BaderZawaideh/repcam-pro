@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#14231b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>RepCam Pro — Home workout</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <a href="#workout" class="brand" aria-label="RepCam Pro workout"><span class="logo">R<span>•</span></span><span>RepCam <b>Pro</b><small>HOME TRAINING</small></span></a>
+ <nav aria-label="Main navigation">
+  <button data-page="workout" class="nav active"><span>◉</span> Workout</button>
+  <button data-page="routine" class="nav"><span>☷</span> Routines</button>
+  <button data-page="library" class="nav"><span>▦</span> Exercises</button>
+  <button data-page="progress" class="nav"><span>↗</span> Progress</button>
+  <button data-page="settings" class="nav"><span>⚙</span> Settings & data</button>
+ </nav>
+ <div class="sidebottom"><span class="privacy-dot"></span> Local & private <small>Camera stays on this device.</small><label for="profile">Training profile</label><select id="profile"></select></div>
+</aside>
+<main>
+<header class="topbar"><div><p class="eyebrow" id="date"></p><h1 id="page-title">Workout</h1></div><div id="live-pill" class="live-pill" hidden><span class="privacy-dot"></span><span id="live-timer">00:00</span></div><button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle dark or light theme">☼</button></header>
+<div class="panel" id="install-panel"><strong>Phone & offline access</strong><p id="offline-status" role="status">Checking offline availability…</p><p id="install-help">On iPhone: Safari → Share → Add to Home Screen.</p><button id="offline-retry" class="secondary" hidden>Retry offline setup</button></div>
+<div id="global-message" class="notice" role="status" hidden></div>
+<section id="page-workout" class="page">
+ <div id="workout-home">
+  <div class="hero"><div><span class="kicker">YOUR HOME ROUTINE</span><h2>One set.<br>Every exercise.</h2><p>Start with push-ups. Set the pace for the rest of your workout, one movement at a time.</p><div class="actions"><button class="primary" id="start-workout">Start workout <span>→</span></button><button class="secondary" data-go="routine">Customize routine</button></div></div><div class="hero-mark" aria-hidden="true"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><span>1×</span><small>ONE PASS</small></div></div>
+  <div class="section-heading"><div><h2>Today's routine</h2><p id="home-routine-name"></p></div><button data-go="routine" class="text-btn">Edit routine →</button></div>
+  <div id="routine-preview" class="exercise-grid"></div>
+  <div class="section-heading"><h2>Your progress</h2><button data-go="progress" class="text-btn">See history →</button></div><div id="home-stats" class="metrics"></div>
+ </div>
+ <div id="workout-live" hidden>
+  <div class="session-banner"><div><span class="eyebrow" id="session-label"></span><h2 id="current-name"></h2><p id="current-details"></p></div><div class="progress-wrap"><span id="progress-text"></span><div class="progressbar"><i id="progress-fill"></i></div></div></div>
+  <div class="workout-grid">
+   <div class="panel training-panel">
+    <div id="camera-stage" class="camera-stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="camera-empty" class="camera-empty"><span class="camera-symbol">◎</span><strong>Ready when you are</strong><p>Enable the camera for on-device pose feedback, or train manually.</p></div><div class="camera-bar"><span id="camera-status">Manual mode</span><strong id="camera-live-count">0 reps</strong><button id="fullscreen" class="small" aria-label="Expand camera">⛶</button></div></div>
+    <div class="camera-actions"><button id="camera-toggle" class="secondary">Enable camera</button><select id="facing" aria-label="Camera facing"><option value="user">Front / webcam</option><option value="environment">Rear camera</option></select><button id="mirror" class="secondary" aria-pressed="true">Mirror</button></div>
+    <div class="cue"><b>Camera position</b><p id="position"></p><b>Target muscles</b><p id="target-muscles"></p><b>Form guide</b><p id="form-guide"></p><p id="exercise-instructions"></p></div>
+   </div>
+   <div class="panel controls-panel">
+    <div id="exercise-controls">
+     <div class="row space"><span class="eyebrow" id="phase-label">READY</span><span class="chip" id="track-label">Manual</span></div>
+     <div class="counter"><div id="count-value">0</div><div id="count-unit">REPS</div><p id="target-message"></p></div>
+     <div id="count-buttons" class="count-controls"><button id="minus" aria-label="Subtract one rep">−</button><button id="plus" aria-label="Add one rep">+</button></div>
+     <div id="target-edit" class="field-row"><label for="active-target">Target</label><input id="active-target" type="number" min="1" max="3600" placeholder="Auto"><button id="target-auto" class="small">Auto</button></div>
+     <div id="weight-controls" class="field-row"><label for="active-weight">kg each</label><input id="active-weight" type="number" min="0" max="100" step=".1"><select id="active-dumbbells" aria-label="Number of dumbbells"><option value="1">1 dumbbell</option><option value="2">2 dumbbells</option></select><select id="active-side" aria-label="Working side"><option value="auto">Auto side</option><option value="left">Left</option><option value="right">Right</option></select></div>
+     <button id="begin-exercise" class="primary wide">Start exercise</button><button id="finish-exercise" class="primary wide" hidden>Finish exercise →</button><button id="pause-exercise" class="secondary wide" hidden>Pause workout</button><button id="skip-exercise" class="text-btn wide">Skip this exercise</button>
+    </div>
+    <div id="rest-controls" hidden>
+     <div class="row space"><span class="eyebrow">BETWEEN EXERCISES</span><span class="chip">Rest</span></div>
+     <div class="rest-ring" id="rest-ring"><div><span id="rest-count">01:00</span><small>RECOVER</small></div></div>
+     <p id="rest-reason" class="muted"></p><div class="actions"><button id="rest-pause" class="secondary">Pause</button><button id="rest-add" class="secondary">+15 sec</button><button id="rest-restart" class="secondary">Restart</button></div>
+     <div class="field-row"><label for="rest-override">Set remaining (sec)</label><input id="rest-override" type="number" min="1" max="600" value="60"><button id="rest-set" class="small">Apply</button></div>
+     <button id="rest-skip" class="primary wide">Skip rest →</button>
+    </div>
+    <div class="mini-times"><div><small>Active</small><strong id="active-time">00:00</strong></div><div><small>Rest</small><strong id="rest-time">00:00</strong></div><div><small>Paused / setup</small><strong id="paused-time">00:00</strong></div></div>
+   </div>
+  </div>
+  <div class="section-heading"><h2>Workout sequence</h2><button id="finish-early" class="text-btn danger">End & save session</button></div><div id="sequence" class="sequence"></div>
+ </div>
+ <div id="summary" hidden></div>
+</section>
+<section id="page-routine" class="page" hidden>
+ <div class="panel"><div class="section-heading"><div><h2>Saved routines</h2><p>Each entry is one set. The first push-up result supplies automatic repetition targets.</p></div></div><div class="actions"><select id="routine-select" aria-label="Saved routine"></select><button id="new-routine" class="secondary">New routine</button><button id="copy-routine" class="secondary">Duplicate</button><button id="delete-routine" class="secondary danger">Delete routine</button></div><div class="field-row"><label for="routine-name">Routine name</label><input id="routine-name" maxlength="80"><button id="save-name" class="small">Save</button></div></div>
+ <div class="section-heading"><h2>Exercise order</h2><button data-go="library" class="primary">+ Add exercises</button></div><div id="routine-list" class="sequence"></div><div class="panel muted">Add optional warm-up or cooldown movements from the exercise library. Reorder using the arrows. Leave targets on Auto to follow your push-up count; timed movements retain their own duration.</div>
+</section>
+<section id="page-library" class="page" hidden>
+ <div class="section-heading"><div><h2>Exercise library</h2><p>Bodyweight and your two dumbbells. Camera-supported movements are marked.</p></div><button id="custom-toggle" class="primary">+ Custom</button></div>
+ <form id="custom-form" class="panel" hidden><h3>Add custom exercise</h3><div class="form-grid"><label>Name<input id="custom-name" required maxlength="80"></label><label>Group<select id="custom-group"></select></label><label>Difficulty<select id="custom-difficulty"><option>Light</option><option>Moderate</option><option>Demanding</option></select></label><label>Equipment<select id="custom-equipment"><option>Bodyweight</option><option>Dumbbells</option></select></label><label>Unit<select id="custom-kind"><option value="reps">Reps</option><option value="time">Seconds</option></select></label><label>Default target<input id="custom-target" type="number" min="1" max="500" value="10" required></label><label>Instructions<textarea id="custom-instructions" maxlength="500"></textarea></label><label>Form notes<textarea id="custom-formnotes" maxlength="500"></textarea></label></div><button class="primary">Save custom exercise</button></form>
+ <div class="filters"><input id="search" placeholder="Search exercises" aria-label="Search exercises"><select id="group-filter" aria-label="Muscle group"></select><select id="difficulty-filter" aria-label="Difficulty"><option value="">All difficulty</option><option>Light</option><option>Moderate</option><option>Demanding</option></select><select id="equipment-filter" aria-label="Equipment"><option value="">All equipment</option><option>Bodyweight</option><option>Dumbbells</option></select><select id="section-filter" aria-label="Workout section"><option value="">All sections</option><option value="main">Main</option><option value="warmup">Warm-up</option><option value="cooldown">Cooldown</option></select><label class="check"><input id="favorites-filter" type="checkbox">Favorites</label></div>
+ <div id="library-grid" class="exercise-grid"></div>
+</section>
+<section id="page-progress" class="page" hidden>
+ <div class="section-heading"><div><h2>Training overview</h2><p>Recorded sessions only. Timing averages exclude original daily aggregates.</p></div><select id="period" aria-label="Date range"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select></div>
+ <div id="progress-stats" class="metrics"></div><div class="panel"><h2>Workout trend</h2><p class="muted">Most recent sessions in this period · active, rest, paused/setup</p><div id="trend"></div><h3>Repetitions per session</h3><p class="muted">Timed exercise seconds are not counted as reps. Comparisons depend on the chosen routine.</p><div id="rep-trend"></div></div>
+ <div class="panel"><h2>Personal records</h2><p class="muted">Best recorded reps or active seconds in a completed exercise.</p><div id="records"></div></div>
+ <div class="panel"><h2>Session history</h2><div id="history"></div></div><div class="panel"><h2>Original RepCam history</h2><p class="muted">Imported daily aggregates: no original workout timings are available.</p><div id="legacy-history"></div></div><div class="panel"><h2>Profile leaderboard</h2><p class="muted">Recorded and imported repetitions in the selected period, not timed seconds.</p><label for="leaderboard-exercise">Exercise filter</label><select id="leaderboard-exercise"><option value="">All rep exercises</option></select><div id="leaderboard"></div></div>
+</section>
+<section id="page-settings" class="page" hidden>
+ <div class="panel"><h2>Preferences</h2><div class="form-grid"><label>Dumbbell weight (kg each)<input id="setting-weight" type="number" min="0" max="100" step=".1"></label><label>Appearance<select id="setting-theme"><option value="system">Follow system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><label>Light rest guideline (s)<input id="rest-light" type="number" min="30" max="120"></label><label>Moderate rest guideline (s)<input id="rest-moderate" type="number" min="30" max="120"></label><label>Demanding rest guideline (s)<input id="rest-demanding" type="number" min="30" max="120"></label><label class="check"><input id="setting-sound" type="checkbox">Timer and rep sounds</label><label class="check"><input id="setting-voice" type="checkbox">Browser voice feedback (if available)</label></div><button id="save-settings" class="primary">Save preferences</button></div>
+ <div class="panel"><h2>Profiles</h2><p class="muted">History is tracked by profile. Routines and preferences are shared on this browser. Existing profiles are kept.</p><div class="field-row"><input id="new-profile" maxlength="40" placeholder="New profile name" aria-label="New profile name"><button id="add-profile" class="secondary">Add profile</button></div></div>
+ <div class="panel"><h2>Backup & restore</h2><p>Export a full JSON backup to preserve your routines, history, preferences and exercise records. CSV is a readable report. Import merges history without deleting existing sessions.</p><div class="actions"><button id="export-json" class="primary">Export full backup</button><button id="export-csv" class="secondary">Export workout CSV</button><button id="import-trigger" class="secondary">Import JSON / original CSV</button><input id="import-file" type="file" accept=".json,.csv" hidden></div><p class="muted">Original app users: open the old app in the same browser/profile, export its CSV, then import it here. Original timing data was not recorded.</p></div>
+ <div class="panel"><h2>Camera & privacy</h2><p>Camera frames are processed locally with the included MediaPipe model. No account or connection is needed. Counts are estimates; visibility, camera angle and exercise technique affect recognition. Manual mode always works. Stop if a movement causes pain or feels unsafe.</p><p class="muted">Use the Windows launcher and the same browser profile / address each time. Clearing browser data removes local history; keep exported backups.</p></div>
+</section>
+</main>
+</div>
+<noscript>JavaScript is necessary for RepCam Pro.</noscript>
+<script src="launch-check.js"></script>
+<script type="module" src="app.js"></script>
+<script type="module" src="pwa.js"></script>
+</body>
+</html>
